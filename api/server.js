@@ -4,7 +4,10 @@ const app = express();
 app.set("query parser", "simple");
 const path = require("path");
 const port = process.env.PORT || 3000;
-app.use(express.static(path.join(__dirname, "../public"), {
+// Files are sent relative to this root, so a dot folder higher up the path
+// (such as a .claude worktree) does not trip the dotfile check and 404.
+const PUBLIC_DIR = path.join(__dirname, "../public");
+app.use(express.static(PUBLIC_DIR, {
   setHeaders(res, filePath) {
     // Long-cache assets, but never the HTML pages themselves
     if (!filePath.endsWith(".html")) {
@@ -95,12 +98,12 @@ app.use(express.urlencoded({ extended: false }));
 
 // GET '/' Endpoint
 app.get(["/", "/apgar", "/depot", "/stmary"], (req, res) => {
-  res.sendFile(path.join(__dirname, "../public", "index.html"));
+  res.sendFile("index.html", { root: PUBLIC_DIR });
 });
 
 // GET error page
 app.get("/{*splat}", (req, res) => {
-  res.status(404).sendFile(path.join(__dirname, "../public", "404.html"));
+  res.status(404).sendFile("404.html", { root: PUBLIC_DIR });
 });
 
 // POST Endpoint
@@ -112,7 +115,7 @@ app.post(["/", "/submit", "/depot", "/stmary"], async (req, res) => {
   // Parse URL to Get Queries
   const referer = req.get("referer");
   if (!referer) {
-    return res.status(404).sendFile(path.join(__dirname, "../public", "404.html"));
+    return res.status(404).sendFile("404.html", { root: PUBLIC_DIR });
   }
   const query = referer.replace(getHost(referer), "");
   const parsedQuery = Object.fromEntries(new URLSearchParams(query));
@@ -124,7 +127,7 @@ app.post(["/", "/submit", "/depot", "/stmary"], async (req, res) => {
   console.log('Node Mac:', node_mac, '->', location || 'Unknown');
 
   if (!base_grant_url) {
-    return res.status(404).sendFile(path.join(__dirname, "../public", "404.html"));
+    return res.status(404).sendFile("404.html", { root: PUBLIC_DIR });
   }
 
   const unlimited = UNLIMITED_LOCATIONS.has(location);
